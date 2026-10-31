@@ -9,6 +9,19 @@
 
 services:
   db:
+    image: postgres:16-alpine
+    env_file: .env.development.db
+    ports:
+      - "15432:5432"
+    volumes:
+      - "pgdata:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 1s
+      retries: 3
+      start_period: 10s
+
     # TODO — база данных:
     #   - указать готовый образ postgres 16-alpine
     #   - подать переменные окружения из соответствующего env-файла
@@ -24,6 +37,16 @@ services:
     #     попыток до признания unhealthy, сколько ждать перед самой первой проверкой
 
   back:
+    image: ${DOCKERHUB_USERNAME}/todo-back:${IMAGE_TAG}
+    platform: linux/amd64
+    env_file: .env.development.back
+    ports:
+      - "13000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - "./app-config:/app/config:ro"
     # TODO — backend (NestJS):
     #   - указать образ, который ты публикуешь в свой Docker Hub репозиторий
     #     (используй переменные DOCKERHUB_USERNAME и IMAGE_TAG)
@@ -40,6 +63,14 @@ services:
     #     не мог изменить файл на хосте
 
   front:
+    image: ${DOCKERHUB_USERNAME}/todo-front:${IMAGE_TAG}
+    platform: linux/amd64
+    ports:
+      - "18080:80"
+    depends_on:
+      back:
+        condition: service_started
+
     # TODO — frontend (nginx со статикой):
     #   - указать образ из своего Docker Hub репозитория
     #   - указать платформу образа linux/amd64 (по той же причине, что у back)
@@ -49,6 +80,7 @@ services:
     #     (которая ждёт только запуска контейнера, не его health-статуса)
 
 volumes:
+  pgdata:
   # TODO — секция named volumes:
   #   - объявить том, имя которого ты указал в сервисе db (без дополнительных опций,
   #     пустого тела достаточно)
