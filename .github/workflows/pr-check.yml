@@ -1,0 +1,26 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: back
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Линтинг
+        run: npm run lint
+
+      - name: Запуск тестов
+        run: npm run test
